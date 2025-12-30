@@ -198,27 +198,23 @@ public class MariaDBProvider extends SQLProviderAdapter<MariaDBGlobalState, Mari
             if (3307 == port) {
                 // NOTE: 注册 ShardingSphere 存储单元
                 String storageUnitUrl = String.format("jdbc:mariadb://%s:%d/%s",
-                        globalState.getOptions().getStorageUnitHost(),
-                        globalState.getOptions().getStorageUnitPort(),
+                        globalState.getOptions().getStorageUnitHost(), globalState.getOptions().getStorageUnitPort(),
                         databaseName);
-                s.execute("REGISTER STORAGE UNIT ds_0 (\n"
-                        + "    URL=\"" + storageUnitUrl + "\",\n"
-                        + "    USER=\"" + globalState.getOptions().getStorageUnitUsername() + "\",\n"
-                        + "    PASSWORD=\"" + globalState.getOptions().getStorageUnitPassword() + "\",\n"
-                        + "    PROPERTIES(\"maximumPoolSize\"=\"50\",\"idleTimeout\"=\"30000\")\n"
-                        + ")");
+                s.execute("REGISTER STORAGE UNIT ds_0 (\n" + "    URL=\"" + storageUnitUrl + "\",\n" + "    USER=\""
+                        + globalState.getOptions().getStorageUnitUsername() + "\",\n" + "    PASSWORD=\""
+                        + globalState.getOptions().getStorageUnitPassword() + "\",\n"
+                        + "    PROPERTIES(\"maximumPoolSize\"=\"50\",\"idleTimeout\"=\"30000\")\n" + ")");
             }
         }
         return new SQLConnection(con);
     }
 
     private void initPhysicalDatabase(MariaDBGlobalState globalState, String databaseName) throws SQLException {
-        String storageUnitUrl = String.format("jdbc:mariadb://%s:%d?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true",
-                globalState.getOptions().getStorageUnitHost(),
-                globalState.getOptions().getStorageUnitPort());
+        String storageUnitUrl = String.format(
+                "jdbc:mariadb://%s:%d?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true",
+                globalState.getOptions().getStorageUnitHost(), globalState.getOptions().getStorageUnitPort());
         try (Connection pcon = DriverManager.getConnection(storageUnitUrl,
-                globalState.getOptions().getStorageUnitUsername(),
-                globalState.getOptions().getStorageUnitPassword())) {
+                globalState.getOptions().getStorageUnitUsername(), globalState.getOptions().getStorageUnitPassword())) {
             // NOTE: 先重建存储单元库，再重建逻辑库，防止残留数据影响测试
             try (Statement s = pcon.createStatement()) {
                 s.execute("DROP DATABASE IF EXISTS " + databaseName);

@@ -238,7 +238,8 @@ public class MySQLSchema extends AbstractSchema<MySQLGlobalState, MySQLTable> {
                         while (rs.next()) {
                             String tableName = rs.getString("TABLE_NAME");
                             String tableEngineStr = rs.getString("ENGINE");
-                            MySQLEngine engine = MySQLEngine.get(Strings.isNullOrEmpty(tableEngineStr) ? "InnoDB" : tableEngineStr);
+                            MySQLEngine engine = MySQLEngine
+                                    .get(Strings.isNullOrEmpty(tableEngineStr) ? "InnoDB" : tableEngineStr);
                             List<MySQLColumn> databaseColumns = getTableColumns(con, tableName, databaseName);
                             List<MySQLIndex> indexes = getIndexes(con, tableName, databaseName);
                             MySQLTable t = new MySQLTable(tableName, databaseColumns, indexes, engine);

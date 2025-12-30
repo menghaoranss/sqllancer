@@ -5,6 +5,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 import sqlancer.GlobalState;
 import sqlancer.Main;
@@ -97,7 +99,7 @@ public class SQLQueryAdapter extends Query<SQLConnection> implements Serializabl
      * @throws SQLException
      */
     @Override
-    public <G extends GlobalState<?, ?, SQLConnection>> boolean execute(G globalState, String... fills)
+    public <G extends GlobalState<?, ?, SQLConnection>> boolean execute(final G globalState, final String... fills)
             throws SQLException {
         return execute(globalState, true, fills);
     }
@@ -117,13 +119,13 @@ public class SQLQueryAdapter extends Query<SQLConnection> implements Serializabl
      *
      * @throws SQLException
      */
-    public <G extends GlobalState<?, ?, SQLConnection>> boolean execute(G globalState, boolean reportException,
-            String... fills) throws SQLException {
-        return internalExecute(globalState.getConnection(), reportException, fills);
+    public <G extends GlobalState<?, ?, SQLConnection>> boolean execute(final G globalState,
+            final boolean reportException, final String... fills) throws SQLException {
+        return internalExecute(globalState, globalState.getConnection(), reportException, fills);
     }
 
-    protected <G extends GlobalState<?, ?, SQLConnection>> boolean internalExecute(SQLConnection connection,
-            boolean reportException, String... fills) throws SQLException {
+    protected <G extends GlobalState<?, ?, SQLConnection>> boolean internalExecute(final G globalState,
+            final SQLConnection connection, final boolean reportException, final String... fills) throws SQLException {
         Statement s;
         if (fills.length > 0) {
             s = connection.prepareStatement(fills[0]);
@@ -144,7 +146,7 @@ public class SQLQueryAdapter extends Query<SQLConnection> implements Serializabl
         } catch (Exception e) {
             Main.nrUnsuccessfulActions.addAndGet(1);
             if (reportException) {
-                checkException(e);
+                checkException(globalState, e);
             }
             return false;
         } finally {
@@ -152,7 +154,8 @@ public class SQLQueryAdapter extends Query<SQLConnection> implements Serializabl
         }
     }
 
-    public void checkException(Exception e) throws AssertionError {
+    public <G extends GlobalState<?, ?, SQLConnection>> void checkException(final G globalState, final Exception e)
+            throws AssertionError {
         Throwable ex = e;
 
         while (ex != null) {
@@ -163,22 +166,25 @@ public class SQLQueryAdapter extends Query<SQLConnection> implements Serializabl
             }
         }
 
-        throw new AssertionError(query, e);
+        String databaseName = globalState.getDatabaseName();
+        String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss.SSS"));
+        String message = String.format("[%s] [%s] %s", databaseName, timestamp, query);
+        throw new AssertionError(message, e);
     }
 
     @Override
-    public <G extends GlobalState<?, ?, SQLConnection>> SQLancerResultSet executeAndGet(G globalState, String... fills)
-            throws SQLException {
+    public <G extends GlobalState<?, ?, SQLConnection>> SQLancerResultSet executeAndGet(final G globalState,
+            final String... fills) throws SQLException {
         return executeAndGet(globalState, true, fills);
     }
 
-    public <G extends GlobalState<?, ?, SQLConnection>> SQLancerResultSet executeAndGet(G globalState,
-            boolean reportException, String... fills) throws SQLException {
-        return internalExecuteAndGet(globalState.getConnection(), reportException, fills);
+    public <G extends GlobalState<?, ?, SQLConnection>> SQLancerResultSet executeAndGet(final G globalState,
+            final boolean reportException, final String... fills) throws SQLException {
+        return internalExecuteAndGet(globalState, globalState.getConnection(), reportException, fills);
     }
 
-    protected <G extends GlobalState<?, ?, SQLConnection>> SQLancerResultSet internalExecuteAndGet(
-            SQLConnection connection, boolean reportException, String... fills) throws SQLException {
+    protected <G extends GlobalState<?, ?, SQLConnection>> SQLancerResultSet internalExecuteAndGet(final G globalState,
+            final SQLConnection connection, final boolean reportException, final String... fills) throws SQLException {
         Statement s;
         if (fills.length > 0) {
             s = connection.prepareStatement(fills[0]);
@@ -204,7 +210,7 @@ public class SQLQueryAdapter extends Query<SQLConnection> implements Serializabl
             s.close();
             Main.nrUnsuccessfulActions.addAndGet(1);
             if (reportException) {
-                checkException(e);
+                checkException(globalState, e);
             }
             return null;
         }

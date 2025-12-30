@@ -334,12 +334,10 @@ public class PostgresProvider extends SQLProviderAdapter<PostgresGlobalState, Po
 
     private void initPhysicalDatabase(PostgresGlobalState globalState, String databaseName) throws SQLException {
         String storageUnitUrl = String.format("jdbc:postgresql://%s:%d/%s",
-                globalState.getOptions().getStorageUnitHost(),
-                globalState.getOptions().getStorageUnitPort(),
+                globalState.getOptions().getStorageUnitHost(), globalState.getOptions().getStorageUnitPort(),
                 databaseName);
         try (Connection pcon = DriverManager.getConnection(storageUnitUrl,
-                globalState.getOptions().getStorageUnitUsername(),
-                globalState.getOptions().getStorageUnitPassword())) {
+                globalState.getOptions().getStorageUnitUsername(), globalState.getOptions().getStorageUnitPassword())) {
             // NOTE: 先重建存储单元库，再重建逻辑库，防止残留数据影响测试
             try (Statement s = pcon.createStatement()) {
                 s.execute("DROP DATABASE IF EXISTS " + databaseName);
@@ -352,17 +350,14 @@ public class PostgresProvider extends SQLProviderAdapter<PostgresGlobalState, Po
 
     private void registerStorageUnit(PostgresGlobalState globalState, String databaseName) throws SQLException {
         String storageUnitUrl = String.format("jdbc:postgresql://%s:%d/%s",
-                globalState.getOptions().getStorageUnitHost(),
-                globalState.getOptions().getStorageUnitPort(),
+                globalState.getOptions().getStorageUnitHost(), globalState.getOptions().getStorageUnitPort(),
                 databaseName);
         try (Statement s = globalState.getConnection().createStatement()) {
             // NOTE: 注册 ShardingSphere 存储单元
-            s.execute("REGISTER STORAGE UNIT ds_0 (\n"
-                    + "    URL=\"" + storageUnitUrl + "\",\n"
-                    + "    USER=\"" + globalState.getOptions().getStorageUnitUsername() + "\",\n"
-                    + "    PASSWORD=\"" + globalState.getOptions().getStorageUnitPassword() + "\",\n"
-                    + "    PROPERTIES(\"maximumPoolSize\"=\"50\",\"idleTimeout\"=\"30000\")\n"
-                    + ")");
+            s.execute("REGISTER STORAGE UNIT ds_0 (\n" + "    URL=\"" + storageUnitUrl + "\",\n" + "    USER=\""
+                    + globalState.getOptions().getStorageUnitUsername() + "\",\n" + "    PASSWORD=\""
+                    + globalState.getOptions().getStorageUnitPassword() + "\",\n"
+                    + "    PROPERTIES(\"maximumPoolSize\"=\"50\",\"idleTimeout\"=\"30000\")\n" + ")");
         }
     }
 

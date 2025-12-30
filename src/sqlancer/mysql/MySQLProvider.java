@@ -46,7 +46,7 @@ public class MySQLProvider extends SQLProviderAdapter<MySQLGlobalState, MySQLOpt
         // OPTIMIZE(MySQLOptimize::optimize), //
         // CHECKSUM(MySQLChecksum::checksum), //
         // ANALYZE_TABLE(MySQLAnalyzeTable::analyze), //
-        // FLUSH(MySQLFlush::create), RESET(MySQLReset::create), 
+        // FLUSH(MySQLFlush::create), RESET(MySQLReset::create),
         CREATE_INDEX(MySQLIndexGenerator::create), //
         ALTER_TABLE(MySQLAlterTable::create), //
         TRUNCATE_TABLE(MySQLTruncateTableGenerator::generate), //
@@ -57,8 +57,8 @@ public class MySQLProvider extends SQLProviderAdapter<MySQLGlobalState, MySQLOpt
                 return new SQLQueryAdapter("SHOW TABLES");
             } else {
                 return new SQLQueryAdapter(
-                        "select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = '" + g.getDatabaseName()
-                                + "'");
+                        "select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = '"
+                                + g.getDatabaseName() + "'");
             }
         }), //
         UPDATE(MySQLUpdateGenerator::create), //
@@ -91,30 +91,30 @@ public class MySQLProvider extends SQLProviderAdapter<MySQLGlobalState, MySQLOpt
             nrPerformed = r.getInteger(0, globalState.getOptions().getMaxNumberInserts());
             break;
         // case REPAIR:
-        //     nrPerformed = r.getInteger(0, 1);
-        //     break;
+        // nrPerformed = r.getInteger(0, 1);
+        // break;
         // case SET_VARIABLE:
-        //     nrPerformed = r.getInteger(0, 5);
-        //     break;
+        // nrPerformed = r.getInteger(0, 5);
+        // break;
         case CREATE_INDEX:
             nrPerformed = r.getInteger(0, 5);
             break;
         // case FLUSH:
-        //     nrPerformed = Randomly.getBooleanWithSmallProbability() ? r.getInteger(0, 1) : 0;
-        //     break;
+        // nrPerformed = Randomly.getBooleanWithSmallProbability() ? r.getInteger(0, 1) : 0;
+        // break;
         // case OPTIMIZE:
-        //     // seems to yield low CPU utilization
-        //     nrPerformed = Randomly.getBooleanWithSmallProbability() ? r.getInteger(0, 1) : 0;
-        //     break;
+        // // seems to yield low CPU utilization
+        // nrPerformed = Randomly.getBooleanWithSmallProbability() ? r.getInteger(0, 1) : 0;
+        // break;
         // case RESET:
-        //     // affects the global state, so do not execute
-        //     nrPerformed = globalState.getOptions().getNumberConcurrentThreads() == 1 ? r.getInteger(0, 1) : 0;
-        //     break;
+        // // affects the global state, so do not execute
+        // nrPerformed = globalState.getOptions().getNumberConcurrentThreads() == 1 ? r.getInteger(0, 1) : 0;
+        // break;
         // case CHECKSUM:
         // CHECK_TABLE - commented out, not supported by ShardingSphere SQL Federation
         // case ANALYZE_TABLE:
-        //     nrPerformed = r.getInteger(0, 2);
-        //     break;
+        // nrPerformed = r.getInteger(0, 2);
+        // break;
         case ALTER_TABLE:
             nrPerformed = r.getInteger(0, 5);
             break;
@@ -183,9 +183,6 @@ public class MySQLProvider extends SQLProviderAdapter<MySQLGlobalState, MySQLOpt
             port = MySQLOptions.DEFAULT_PORT;
         }
         String databaseName = globalState.getDatabaseName();
-        globalState.getState().logStatement("DROP DATABASE IF EXISTS " + databaseName);
-        globalState.getState().logStatement("CREATE DATABASE " + databaseName);
-        globalState.getState().logStatement("USE " + databaseName);
         String url = String.format("jdbc:mysql://%s:%d?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true",
                 host, port);
         if (3307 == port) {
@@ -193,47 +190,50 @@ public class MySQLProvider extends SQLProviderAdapter<MySQLGlobalState, MySQLOpt
         }
         Connection con = DriverManager.getConnection(url, username, password);
         try (Statement s = con.createStatement()) {
+            globalState.getState().logStatement("DROP DATABASE IF EXISTS " + databaseName);
             s.execute("DROP DATABASE IF EXISTS " + databaseName);
         }
         try (Statement s = con.createStatement()) {
+            globalState.getState().logStatement("CREATE DATABASE " + databaseName);
             s.execute("CREATE DATABASE " + databaseName);
         }
         try (Statement s = con.createStatement()) {
+            globalState.getState().logStatement("USE " + databaseName);
             s.execute("USE " + databaseName);
             if (3307 == port) {
                 // NOTE: 注册 ShardingSphere 存储单元
                 String storageUnitUrl = String.format("jdbc:mysql://%s:%d/%s?serverTimezone=UTC&useSSL=false",
-                        globalState.getOptions().getStorageUnitHost(),
-                        globalState.getOptions().getStorageUnitPort(),
+                        globalState.getOptions().getStorageUnitHost(), globalState.getOptions().getStorageUnitPort(),
                         databaseName);
-                s.execute("REGISTER STORAGE UNIT ds_0 (\n"
-                        + "    URL=\"" + storageUnitUrl + "\",\n"
-                        + "    USER=\"" + globalState.getOptions().getStorageUnitUsername() + "\",\n"
-                        + "    PASSWORD=\"" + globalState.getOptions().getStorageUnitPassword() + "\",\n"
-                        + "    PROPERTIES(\"maximumPoolSize\"=\"50\",\"idleTimeout\"=\"30000\")\n"
-                        + ")");
+                globalState.getState()
+                        .logStatement("Register unit " + storageUnitUrl + " for database " + databaseName);
+                s.execute("REGISTER STORAGE UNIT ds_0 (\n" + "    URL=\"" + storageUnitUrl + "\",\n" + "    USER=\""
+                        + globalState.getOptions().getStorageUnitUsername() + "\",\n" + "    PASSWORD=\""
+                        + globalState.getOptions().getStorageUnitPassword() + "\",\n"
+                        + "    PROPERTIES(\"maximumPoolSize\"=\"50\",\"idleTimeout\"=\"30000\")\n" + ")");
             }
         }
         return new SQLConnection(con);
     }
-    
+
     private void initPhysicalDatabase(MySQLGlobalState globalState, String databaseName) throws SQLException {
-        String storageUnitUrl = String.format("jdbc:mysql://%s:%d?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true",
-                globalState.getOptions().getStorageUnitHost(),
-                globalState.getOptions().getStorageUnitPort());
+        String storageUnitUrl = String.format(
+                "jdbc:mysql://%s:%d?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true",
+                globalState.getOptions().getStorageUnitHost(), globalState.getOptions().getStorageUnitPort());
         try (Connection pcon = DriverManager.getConnection(storageUnitUrl,
-                globalState.getOptions().getStorageUnitUsername(),
-                globalState.getOptions().getStorageUnitPassword())) {
+                globalState.getOptions().getStorageUnitUsername(), globalState.getOptions().getStorageUnitPassword())) {
             // NOTE: 先重建存储单元库，再重建逻辑库，防止残留数据影响测试
             try (Statement s = pcon.createStatement()) {
+                globalState.getState().logStatement("-- DB - DROP DATABASE IF EXISTS " + databaseName);
                 s.execute("DROP DATABASE IF EXISTS " + databaseName);
             }
             try (Statement s = pcon.createStatement()) {
+                globalState.getState().logStatement("-- DB - CREATE DATABASE " + databaseName);
                 s.execute("CREATE DATABASE " + databaseName);
             }
         }
     }
-    
+
     @Override
     public String getDBMSName() {
         return "mysql";

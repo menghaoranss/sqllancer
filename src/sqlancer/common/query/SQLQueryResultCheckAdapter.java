@@ -19,14 +19,14 @@ public class SQLQueryResultCheckAdapter extends SQLQueryAdapter {
     }
 
     @Override
-    public <G extends GlobalState<?, ?, SQLConnection>> boolean execute(G globalState, String... fills)
+    public <G extends GlobalState<?, ?, SQLConnection>> boolean execute(final G globalState, final String... fills)
             throws SQLException {
         try (Statement s = globalState.getConnection().createStatement()) {
             ResultSet rs = s.executeQuery(getQueryString());
             rsChecker.accept(rs);
             return true;
         } catch (Exception e) {
-            checkException(e);
+            checkException(globalState, e);
             return false;
         }
     }
